@@ -47,7 +47,7 @@ for (const block of file.blocks) {
   const l = len(block.from, block.to), U = [(block.to[0] - block.from[0]) / l, (block.to[1] - block.from[1]) / l], at = (u, v) => [block.from[0] + u * U[0] - v * U[1], block.from[1] + u * U[1] + v * U[0]], way = (u, v) => [u * U[0] - v * U[1], u * U[1] + v * U[0]]
   const base = block.cells && facets(block.houses[0].ring, block.cells), flat = (q) => q.flatMap((r) => ShapeUtils.triangulateShape(r.map((p) => new Vector2(p[0], p[1])), []).map((t) => t.map((i) => r[i])))
   if (base) block.roof = [...base, ...(block.spires ?? []).flatMap(spire)]
-  const faces = flat(block.roof), under = base && flat(base)
+  block.roof ??= []; const faces = flat(block.roof), under = base && flat(base)
   /** the height of the roof over a place, the highest of its planes; `low` leaves the spires out */
   const top = (u, v, low) => {
     let z = null; const e = low ? 1e-6 : 0.01
@@ -59,7 +59,7 @@ for (const block of file.blocks) {
 }
 /** the walls one cannot walk through: what stands behind the arcade, and each pillar */
 export function solid(id) {
-  const f = FRONTS.get(id), h = f?.house; if (!h?.inside) return null
+  const f = FRONTS.get(id), h = f?.house; if (h?.solid) return h.solid.map((r) => r.map((p) => f.at(...p))); if (!h?.inside) return null
   const out = [h.inside.solid.map((p) => f.at(...p))]
   for (const w of h.fronts) if (w.arches) { const [T, N, L] = axes(w), on = (s, d) => f.at(w.a[0] + T[0] * s - N[0] * d, w.a[1] + T[1] * s - N[1] * d); for (const [l, r] of pillars(w, L)) out.push([on(l, 0), on(r, 0), on(r, h.thick), on(l, h.thick)]) }
   return out
@@ -96,7 +96,7 @@ export function front(id, put, { ground, plain = false }) {
     }
     for (const [u, v, a, z, colour] of block.posts ?? []) { const foot = here(u, v) - 0.3, ring = Array.from({ length: 9 }, (_, i) => [Math.cos((Math.PI * i) / 4), Math.sin((Math.PI * i) / 4)]); for (let i = 0; i < 8; i++) { const [p, q] = [ring[i], ring[i + 1]].map(([x, y]) => [u + (x * a) / 2, v + (y * a) / 2]); draw([[...p, foot], [...q, foot], [...q, z], [...p, z]], [q[1] - p[1], p[0] - q[0], 0], linear(colour)) } }
     // faces as they stand in space, seen from both sides: a shell, a leaning pylon; [corners, colour, the colour of the other side, a guess or not]
-    for (const [pts, colour, other = colour, guess] of block.sheets ?? []) { const [p, q, r] = pts, [a, b] = [q, r].map((o) => o.map((v, i) => v - p[i])), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; draw(pts, n, linear(colour), guess ? 0.5 : 1); draw(pts, n.map((v) => -v), linear(other), guess ? 0.5 : 1) }
+    for (const [pts, colour, other = colour, guess] of [...(block.sheets ?? []), ...((plain ? block.rough : block.fine) ?? [])]) { const [p, q, r] = pts, [a, b] = [q, r].map((o) => o.map((v, i) => v - p[i])), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; draw(pts, n, linear(colour), guess ? 0.5 : 1); draw(pts, n.map((v) => -v), linear(other), guess ? 0.5 : 1) }
     for (const c of block.cheeks ?? []) draw(c, [-1, 0, 0], linear(block.cheek))
     for (const [u, v, a, b, z, colour] of block.chimneys ?? []) {
       const c = linear(colour), stack = (a, b, z0, z1, c) => { for (const [x, y, p, q] of [[-1, 0, 0, 1], [1, 0, 0, 1], [0, -1, 1, 0], [0, 1, 1, 0]]) draw([[-1, z0], [1, z0], [1, z1], [-1, z1]].map(([s, h]) => [u + ((x + s * p) * a) / 2, v + ((y + s * q) * b) / 2, h]), [x, y, 0], c); draw([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [u + (x * a) / 2, v + (y * b) / 2, z1]), [0, 0, 1], c) }

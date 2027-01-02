@@ -14,13 +14,18 @@ export const town = read('map/town.json'), trees = read('map/trees.json'), looks
 // ---- an arcade is a building of its own in the map: it belongs to the house which stands over it, and the plan of both is one ----
 const joined = new Set([...FRONTS.values()].flatMap(({ house }) => house.join ?? []))
 town.houses = town.houses.filter((h) => !joined.has(h.id))
+// ---- a gate or a stand is no building in the map: its plan, its height and its name are in map/fronts.json ----
+for (const { house, block } of FRONTS.values()) if (house.own) { let h = town.houses.find((q) => q.id === house.id); if (!h) town.houses.push((h = { id: house.id })); Object.assign(h, { pts: [], hm: house.own.h, roof: null, what: block.what }, house.own) }
 for (const h of town.houses) { const f = FRONTS.get(h.id); if (f) { h.pts = f.house.ring.map((p) => f.at(...p)); looks[h.id] = { ...looks[h.id], wall: f.house.wall, sure: 1 } } }
+// a house which was laid to the wrong one of the aerial pictures: the right one is told with its block
+for (const [id, { block }] of FRONTS) if (block.picture != null) lean.houses[id] = block.picture
 // ---- the houses which stand, with what is known better than in the map: the surface of the day of the photo, the floors of the register ----
 const surface = read('map/surface.json'), register = read('map/register.json')
 const green = (c) => { if (!c) return false; const [r, g, b] = [1, 3, 5].map((k) => Number.parseInt(c.slice(k, k + 2), 16)); return g >= Math.max(r, b) + 2 }
 // a reservoir buried under the trees of Javorka is a building only for the register
 town.houses = town.houses.filter((h) => h.id !== 'w279713459' && !surface[h.id]?.gone)
 for (const h of town.houses) {
+  if (h.what) continue
   const s = surface[h.id] ?? {}, [floors, done] = register[h.id] ?? []
   if (floors) h.tags['building:levels'] = String(floors); if (done) h.tags.start_date = done
   if (s.roof) { h.roof = s.roof; h.h = s.h; h.hm = s.hm; h.fine = true }
@@ -34,7 +39,7 @@ for (const h of town.houses) {
 const sizeOf = (r) => Math.abs(r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0)) / 2
 for (const h of town.houses) {
   const garage = /^garages?$/.test(h.tags.building), most = garage ? 4.5 : 6
-  if (HANDMADE.has(h.id) || h.fine || h.unseen || !(h.h > most) || sizeOf(h.pts) > 48 || !(looks[h.id]?.leaves || h.h > 2.2 * h.hm || (garage && h.hm <= 4) || (!h.roof && h.h > 7 && h.h > 1.3 * h.hm))) continue
+  if (HANDMADE.has(h.id) || h.what || h.fine || h.unseen || !(h.h > most) || sizeOf(h.pts) > 48 || !(looks[h.id]?.leaves || h.h > 2.2 * h.hm || (garage && h.hm <= 4) || (!h.roof && h.h > 7 && h.h > 1.3 * h.hm))) continue
   h.h = h.hm >= 2.2 && h.hm <= most - 0.5 ? h.hm : 2.8; h.hm = h.h; h.roof = null; h.guessed = true
 }
 // ---- nobody could measure it, for trees stand over it: as high as its storeys in the register, or as a shed ----
@@ -59,7 +64,7 @@ export function ground(x, y) {
 const S = 0.5, N = TILE / S, owners = new Map()                   // for each square of the town the index of the house on every half metre
 const sheet = (i, j) => { const k = i * 4096 + j; let a = owners.get(k); if (!a && mine.has(`${i},${j}`)) owners.set(k, (a = new Int16Array(N * N).fill(-1))); return a }
 town.houses.forEach((h, n) => {
-  if (h.tags.building === 'roof') return
+  if (h.tags.building === 'roof' || h.what) return
   const r = h.pts, ys = r.map((p) => p[1])
   for (let j = Math.ceil(Math.min(...ys) / S - 0.5); (j + 0.5) * S <= Math.max(...ys); j++) {
     const y = (j + 0.5) * S, xs = []

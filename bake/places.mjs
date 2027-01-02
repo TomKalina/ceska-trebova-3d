@@ -52,7 +52,7 @@ for (const [zone, drop] of Object.entries(DROP)) {
     if (zone === 'hrbitov') keep &&= !/^(House_|Roof_\d)/.test(name)
     else {
       // the hotel and the corner house of Hýblova have their real fronts in map/fronts.json
-      keep &&= !/^([wrx]\d|plain|Korado|Hyblova97)/.test(key) && !/^(Statue_Railway|Plinth_plain)|_plain$/.test(name)
+      keep &&= !/^([wrx]\d|plain|Korado|Hyblova97|Sporitelna)/.test(key) && !/^(Statue_Railway|Plinth_plain)|_plain$/.test(name)
       // the church is seen from two places
       if (keep && /^(House|Roof|Onion)_/.test(name)) { const id = key.replace(/Roof$/, ''), whose = `${id}${id === 'Vila' ? zone : ''}`; if (!mine.has(whose) && taken.has(whose)) keep = false; else { taken.add(whose); mine.add(whose) } }
     }

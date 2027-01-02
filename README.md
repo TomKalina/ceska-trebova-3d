@@ -26,9 +26,10 @@ Two games take their town from here: Heroes of Třebová and World of Třebová.
 | `map/register.json`, `map/register.py` | From the building register: storeys, when a house was finished and what it is built of; the script also adds the houses, annexes, sheds and roofs on posts which OpenStreetMap does not have |
 | `map/surface.json`, `map/crowns.json`, `map/surface.py` | The town on 23 June 2024, measured from aerial pictures: which houses no longer stand, which are newer, the roofs the laser could not see |
 | `map/bridges.json`, `map/bridges.py` | The decks of 24 bridges: their edges, their height and where one can pass under them, measured in the same surface; the script also mends the ground under them in `map/ground.i16` |
+| `map/dug.json`, `map/dug.py` | 36 places where the earth lay lower in June 2024 than in the older survey of the ground: a car park, yards, the bed of the Třebovka; the script lowers `map/ground.i16` there |
 | `map/chimneys.json`, `map/chimneys.py` | Four tall chimneys: place, height, width and colour |
 | `map/power.json`, `map/power.py` | The power lines: 224 poles, 74 pylons, the gantries of the substation, the wires between them, and three masts |
-| `map/fronts.json`, `bake/fronts.mjs` | The fronts of houses measured on photographs, so far the three with an arcade on Staré náměstí: arches, windows, dormers, cornices, chimneys; and the script which draws them |
+| `map/fronts.json`, `bake/fronts.mjs` | Buildings measured on free photographs: the houses around Staré náměstí and Hýblova, the station, the library, the stadiums, the cemetery gate and others, with their windows, arches, dormers, cornices and chimneys. Each block says whose photo it was and from which year; and the script which draws them |
 | `map/extent.json`, `map/extent.py` | Which squares of 128 m make up the town, and the script which chose them |
 | `map/fetch.py`, `map/tif.py`, `map/raster.py` | The script that made the data in `map/`, which only adds to them, and what the scripts need to read the rasters of ČÚZK |
 | `previews/` | The pictures on this page |
@@ -148,7 +149,7 @@ npx @gltf-transform/cli png plain.glb plain.glb --formats "*"
 | Data: `map/town.json`, `map/trees.json`, `map/bridges.json`, `assets/world.json`, `assets/<zone>/world.json`, `assets/worldmap.json` | [ODbL 1.0](LICENSE-DATA) |
 | The built town in `web/public/town/` | its data in `.json` files [ODbL 1.0](LICENSE-DATA), its models and pictures [CC BY 4.0](LICENSE) |
 | `map/fronts.json` | [CC BY 4.0](LICENSE) |
-| `map/ground.i16`, `map/ground.json`, `map/looks.json`, `map/lean.json`, `map/register.json`, `map/surface.json`, `map/crowns.json`, `map/chimneys.json` | [CC BY 4.0](LICENSE), from ČÚZK data |
+| `map/ground.i16`, `map/ground.json`, `map/looks.json`, `map/lean.json`, `map/register.json`, `map/surface.json`, `map/crowns.json`, `map/dug.json`, `map/chimneys.json` | [CC BY 4.0](LICENSE), from ČÚZK data |
 | Scripts: `map/*.py`, `bake/`, `web/`, `check/` | [MIT](LICENSE-CODE) |
 
 If you use the models, please credit them like this:

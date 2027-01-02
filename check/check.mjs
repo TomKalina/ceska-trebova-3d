@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { FRONTS } from '../bake/fronts.mjs'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), at = (f) => path.join(ROOT, f), read = (f) => JSON.parse(fs.readFileSync(at(f), 'utf8')), TOWN = 'web/public/town'
@@ -47,6 +48,10 @@ if (fs.existsSync(at(TOWN))) {
       for (const c of b.cuts) for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) { const x = c[0] + (c[3] - c[0]) * k, y = c[1] + (c[4] - c[1]) * k, h = houses.find((q) => !(q.src & 32) && Math.abs(q.pts[0] - x) < 200 && Math.abs(q.pts[1] - y) < 200 && inside(q.pts, x, y)); if (h) fault(`bridge ${b.id} leads through the house ${h.id}`) }
     }
     // the power lines are those of the map, and no tree grows in a house which the map of the trees did not know, nor in the yard of a substation
+    // the ground one sees is the ground of the map, on which the houses stand
+    const g = read('map/ground.json'), box = read('map/extent.json'), raw = fs.readFileSync(at('map/ground.i16')), map = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), d = gunzipSync(fs.readFileSync(at(`${TOWN}/ground.bin.gz`))), wide = (box.x1 - box.x0) / g.step + 1, tall = (box.y1 - box.y0) / g.step + 1; let first = 0, off = 0
+    if (d.length !== wide * tall * 2) fault('ground.bin.gz does not fit the box of the town')
+    else { const inside = new Set(box.squares.map((q) => q.join())); for (let j = 0; j < tall; j++) { first += d.readInt16LE(j * wide * 2); let z = first; for (let i = 0; i < wide; i++) { if (i) z += d.readInt16LE((j * wide + i) * 2); const x = box.x0 + i * g.step, y = box.y0 + j * g.step; if (x % box.tile && y % box.tile && inside.has(`${Math.floor(x / box.tile)},${Math.floor(y / box.tile)}`) && z !== map[((y - g.y0) / g.step) * g.nx + (x - g.x0) / g.step]) off++ } } if (off) fault(`${off} points of ground.bin.gz are not as high as in map/ground.i16 (bake/land.py)`) }
     const lines = read(`${TOWN}/power.json`); if (JSON.stringify(lines) !== JSON.stringify(read('map/power.json'))) fault('power.json is not the same as map/power.json')
     if (lines.poles.length < 300 || lines.spans.length < 270) fault(`only ${lines.poles.length} poles and ${lines.spans.length} spans`)
     for (const [a, b] of lines.spans) { const p = lines.poles[a], q = lines.poles[b]; if (!p || !q || Math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]) > 450) fault(`a wire from pole ${p?.id} to ${q?.id}`) }
