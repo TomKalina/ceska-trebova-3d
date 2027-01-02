@@ -41,7 +41,7 @@ The viewer has a button *Co je skutečné*, which tints every guess violet.
 | | Measured | A guess |
 |---|---|---|
 | Houses | plan, height, the shape of 6,282 roofs | the roof shape of the other 1,179, shown as the simplest one; the height of 482 mostly small buildings which a tree or a neighbour covers, and of the 34 houses finished after the survey, which have a plain grey roof |
-| Roofs and ground | the picture: aerial photo, 12.5 cm a pixel | |
+| Roofs and ground | the picture: aerial photo, 12.5 cm a pixel | the colour of the roof sides which lie in the morning shade on the photo: it comes from the sunny side of the same roof, or from what the shade takes from a roof in the middle |
 | Walls | the colour of 332 houses, seen where the photo leans or on photographs | the colour of all the others: one and the same plaster |
 | Windows | the number of floors, from the height | their place on the wall; the viewer can hide them |
 | Arcades on Staré náměstí, houses 41, 44 and 45 | arches, pillars, windows, dormers and cornices, on photographs from 2013 and 2018 | the vaults, the wall at the back of the arcade where no photograph shows it, the sides to the yard. Chimneys stand within half a metre of their real place. Shop signs are missing |
@@ -163,7 +163,7 @@ If you change the map data and share the result, share it under the ODbL too.
 - **Map data:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. Houses, streets, places, footprints and power lines come from there.
 - **Terrain and building heights:** [ČÚZK](https://www.cuzk.gov.cz/), data downloaded in 2026, digital models DMR 5G, DMP 1G and DMP OK, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut out, resampled, smoothed and moved to a local frame.
 - **Buildings missing in OpenStreetMap, storeys and dates:** the register RÚIAN and the map ZABAGED, [ČÚZK](https://www.cuzk.gov.cz/), 2027, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: moved to a local frame, joined with the houses of OpenStreetMap.
-- **Aerial photo** in the viewer and in `previews/`: Ortofoto ČR, © [ČÚZK](https://www.cuzk.gov.cz/), 2027, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: turned to the local frame, cut into squares, houses and bridges painted out of the ground, laid on the roofs, colours balanced.
+- **Aerial photo** in the viewer and in `previews/`: Ortofoto ČR, © [ČÚZK](https://www.cuzk.gov.cz/), 2027, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: turned to the local frame, cut into squares, houses and bridges painted out of the ground, laid on the roofs, the morning shade taken off them, colours balanced.
 - **Textures:** [Poly Haven](https://polyhaven.com/), CC0. Two were recoloured.
 - **References:** photos on [Wikimedia Commons](https://commons.wikimedia.org/), the [Heritage Catalogue of the National Heritage Institute](https://pamatkovykatalog.cz/), and the architects' photos of the town museum (KIP). The arcades of Staré náměstí were measured on photos by ŠJů (25 May 2013) and Palickap (27 May 2018). None of the photos is included here.
 

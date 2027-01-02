@@ -58,14 +58,14 @@ let turn = 0
 for (const [key, list] of squares) {
   const skip = (only.length && !only.includes(key)) || (SHARE && turn++ % SHARE[1] !== SHARE[0])
   if (skip) continue
-  const parts = { roof: bin(), wall: bin(), window: bin() }, rings = [], unseen = [], box = [Infinity, Infinity, -Infinity, -Infinity], [i, j] = key.split(',').map(Number)
+  const parts = { roof: bin(), wall: bin(), window: bin() }, rings = [], unseen = [], tops = [], box = [Infinity, Infinity, -Infinity, -Infinity], [i, j] = key.split(',').map(Number)
   for (const n of list) {
     const half = BEHIND[town.houses[n].id], whole = town.houses[n], h = half ? { ...whole, pts: behind(whole.pts, half), roof: [0, whole.roof?.[1] ?? 0, whole.roof?.[2] ?? null, half.eave, half.ridge] } : whole, look = looks[h.id] ?? {}, m = middle(h.pts), byHand = HANDMADE.has(h.id)
     if (byHand) continue
     const lean = leanAt(...m, h.id), wall = look.wall ? linear(look.wall) : PLAIN, known = look.wall ? 1 : 0.5, sure = h.roof ? 1 : 0.5
     const on = ([x, y, z]) => { const up = z - ground(x, y), q = [x + lean[0] * up, y + lean[1] * up]; box[0] = Math.min(box[0], q[0]); box[1] = Math.min(box[1], q[1]); box[2] = Math.max(box[2], q[0]); box[3] = Math.max(box[3], q[1]); return q }
     const put = (kind, pts, dir, colour, seen = known) => {
-      if (kind === 'roof') { const q = pts.map(on); rings.push(q); if (h.unseen) unseen.push(q); face(parts.roof, pts, dir, q, pts.map(() => [1, 1, 1, sure])) }
+      if (kind === 'roof') { const q = pts.map(on); rings.push(q); if (h.unseen) unseen.push(q); else tops.push({ id: h.id, pts, at: q }); face(parts.roof, pts, dir, q, pts.map(() => [1, 1, 1, sure])) }
       else if (kind === 'window') face(parts.window, pts, dir, [[0, 1], [1, 1], [1, 0], [0, 0]])
       else face(parts.wall, pts, dir, null, colour.map((c) => [...c, seen]))
     }
@@ -83,7 +83,7 @@ for (const [key, list] of squares) {
   const b = [box[0] - 0.5, box[1] - 0.5, box[2] + 0.5, box[3] + 0.5], uv = parts.roof.uv
   for (let k = 0; k < uv.length; k += 2) { uv[k] = (uv[k] - b[0]) / (b[2] - b[0]); uv[k + 1] = (b[3] - uv[k + 1]) / (b[3] - b[1]) }
   const made = await write(path.join(OUT, `houses/${i}_${j}.glb`), parts, [(i + 0.5) * TILE, (j + 0.5) * TILE])
-  fs.writeFileSync(path.join(OUT, `houses/${i}_${j}.webp`), await picture(b, rings, unseen))
+  fs.writeFileSync(path.join(OUT, `houses/${i}_${j}.webp`), await picture(b, rings, unseen, tops))
   triangles += made.count; bytes += made.bytes + fs.statSync(path.join(OUT, `houses/${i}_${j}.webp`)).size; index.push([i, j])
 }
 // the squares which have a file: one with nothing but hand-made houses has none. Of several shares the last one to finish sees them all

@@ -18,7 +18,7 @@ const DROP = { namesti: 0.01, hrbitov: -9, hornimesto: 10.52, moravska: 1.5, nad
 const at = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/worldmap.json'), 'utf8')).zones
 /** takes the roofs of a model out of it and lays the photo on them, as on all the other roofs of the town */
 function roofs(doc, [x, y], drop) {
-  const b = bin(), rings = [], box = [Infinity, Infinity, -Infinity, -Infinity], leans = new Map()
+  const b = bin(), rings = [], tops = [], box = [Infinity, Infinity, -Infinity, -Infinity], leans = new Map()
   for (const node of doc.getRoot().listScenes()[0].listChildren()) {
     const mesh = node.getMesh(), key = node.getName().replace(/^(House_glass|House_plinth|House_win|House|Roof)_/, '').replace(/_S_.*$/, ''); if (!mesh || !/^(House|Roof)_/.test(node.getName())) continue
     const m = node.getWorldMatrix()
@@ -33,13 +33,13 @@ function roofs(doc, [x, y], drop) {
         // what stands steeply or looks down the photo cannot know
         if (up < 0.3) { for (const c of [0, 1, 2]) left.push(I.getScalar(n * 3 + c)); return }
         const q = t.map(([a, c, z]) => { const h = z - ground(a, c), r = [a + lean[0] * h, c + lean[1] * h]; box[0] = Math.min(box[0], r[0]); box[1] = Math.min(box[1], r[1]); box[2] = Math.max(box[2], r[0]); box[3] = Math.max(box[3], r[1]); return r })
-        rings.push(q); face(b, t, [0, 0, 1], q, t.map(() => [1, 1, 1, 1]))
+        rings.push(q); tops.push({ id: key, pts: t, at: q }); face(b, t, [0, 0, 1], q, t.map(() => [1, 1, 1, 1]))
       })
       if (left.length) p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(left)).setBuffer(doc.getRoot().listBuffers()[0])); else p.dispose()
     }
     if (!mesh.listPrimitives().length) node.dispose()
   }
-  return { b, rings, box: [box[0] - 0.5, box[1] - 0.5, box[2] + 0.5, box[3] + 0.5] }
+  return { b, rings, tops, box: [box[0] - 0.5, box[1] - 0.5, box[2] + 0.5, box[3] + 0.5] }
 }
 
 const taken = new Set(), dir = path.join(OUT, 'places'), list = []
@@ -61,10 +61,10 @@ for (const [zone, drop] of Object.entries(DROP)) {
   if (!names.size) continue
   const [x, y] = at[zone].origin
   await doc.transform(dequantize())
-  const { b, rings, box } = roofs(doc, [x, y], drop), roof = b.p.length > 0
+  const { b, rings, tops, box } = roofs(doc, [x, y], drop), roof = b.p.length > 0
   if (roof) {
     for (let k = 0; k < b.uv.length; k += 2) { b.uv[k] = (b.uv[k] - box[0]) / (box[2] - box[0]); b.uv[k + 1] = (box[3] - b.uv[k + 1]) / (box[3] - box[1]) }
-    await write(path.join(dir, `${zone}_roof.glb`), { roof: b }, [x, y]); fs.writeFileSync(path.join(dir, `${zone}_roof.webp`), await picture(box, rings))
+    await write(path.join(dir, `${zone}_roof.glb`), { roof: b }, [x, y]); fs.writeFileSync(path.join(dir, `${zone}_roof.webp`), await picture(box, rings, [], tops))
   }
   await doc.transform(flatten(), join({ keepNamed: false }), weld(), prune(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14 }))
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER })
