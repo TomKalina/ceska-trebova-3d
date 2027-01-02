@@ -29,9 +29,14 @@ town.houses.forEach((h, n) => {
   const a = address.get(n); if (a) { card.no = [...new Set(a.map((q) => q[0]))].join(', '); card.street = [...new Set(a.map((q) => q[1]).filter(Boolean))].join(', ') }
   // the register often says one storey where there are more: what the height rules out is left out
   const levels = +h.tags['building:levels']; if (levels && !(h.h > levels * 3.7 + 6.5)) card.levels = levels; if (h.tags.start_date) card.since = since(h.tags.start_date); if (h.h) card.high = round(h.h, 10)
-  card.src = (h.roof ? 1 : 0) | (look.wall ? 2 : 0) | (byHand || BEHIND[h.id] || FRONTS.has(h.id) ? 4 : 0) | (h.guessed ? 8 : 0) | (h.unseen ? 16 : 0) | (h.tags.building === 'roof' ? 32 : 0); const walls = solid(h.id); if (walls) card.solid = walls.map((r) => r.flat().map((v) => round(v))); if (FRONTS.has(h.id)) card.seen = FRONTS.get(h.id).year; if (h.what) { card.what = h.what; card.how = h.how } cards.push(card)
+  card.src = (h.roof ? 1 : 0) | (look.wall ? 2 : 0) | (byHand || BEHIND[h.id] || FRONTS.has(h.id) ? 4 : 0) | (h.guessed ? 8 : 0) | (h.unseen ? 16 : 0) | (h.tags.building === 'roof' ? 32 : 0); const walls = solid(h.id); if (walls) card.solid = walls.map((r) => r.flat().map((v) => round(v))); if (FRONTS.has(h.id)) { card.seen = FRONTS.get(h.id).year; const name = called(FRONTS.get(h.id).house.name ?? FRONTS.get(h.id).block.name); if (name && !h.what) card.name = name } if (h.what) { card.what = h.what; card.how = h.how } cards.push(card)
 })
 for (const c of chimneys) cards.push({ id: c.id, what: 'Komín', how: c.how, wide: c.pipes ? undefined : c.wide, pts: plan(c).flat().map((v) => round(v, 10)), base: round(c.base, 10), high: c.h, src: 0 })
+/** what people call a building which was modelled after photos, from the name of its block: `Litomyšlská, lékárna` is `Lékárna, Litomyšlská`; an ordinary house has only its address */
+function called(name) {
+  const [first, ...rest] = name.replace(/ čp\. \d+$/, '').split(', '), street = rest.length && (first === 'Javorka' || town.streets.some((s) => s.tags.name === first)), text = street ? `${rest[0][0].toUpperCase()}${rest.join(', ').slice(1)}, ${first}` : [first, ...rest].join(', ')
+  return /\d|(^|\s)(dům|domy|křídlo)(\s|$)/i.test(text) ? null : text
+}
 /** the register sorts older houses into periods and writes the last day of the period, which is not a year of building */
 function since(date) { const ends = [1919, 1945, 1960, 1970, 1980, 1990, 2000], y = +date.slice(0, 4), k = date.slice(4) === '-12-31' ? ends.indexOf(y) : -1; return k < 0 ? String(y) : k ? `${ends[k - 1] + 1} až ${y}` : '1919 nebo dříve' }
 const streets = new Map(), PUBLIC = /^(school|library|townhall|clinic|hospital|place_of_worship|post_office|bus_station|social_facility|theatre|community_centre|kindergarten)$/, places = new Map()
@@ -39,6 +44,12 @@ for (const s of town.streets) if (s.tags.name) { if (!streets.has(s.tags.name)) 
 for (const { tags, at, pts, what } of [...town.points, ...town.houses, ...town.areas]) {
   const p = at ?? middle(pts); if (!tags.name || !inTown(...p) || tags.information || !(what || tags.historic || tags.railway === 'station' || tags.tourism === 'artwork' || tags.tourism === 'museum' || tags.leisure === 'park' || PUBLIC.test(tags.amenity ?? ''))) continue
   if (!places.has(tags.name)) places.set(tags.name, p.map((v) => round(v, 10)))
+}
+// the names of the modelled buildings, unless the map has nearly the same name there: `Poliklinika` beside `Městská poliklinika`
+const words = (name) => name.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 5)
+for (const c of cards) if (c.name) {
+  const at = middle(town.houses.find((h) => h.id === c.id).pts), same = [...places].some(([name, p]) => Math.hypot(p[0] - at[0], p[1] - at[1]) < 60 && words(name).some((w) => words(c.name).includes(w)))
+  if (!same && !places.has(c.name)) places.set(c.name, at.map((v) => round(v, 10)))
 }
 if (!only.length) {
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'houses.json'), JSON.stringify(cards))

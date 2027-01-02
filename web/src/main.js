@@ -115,7 +115,8 @@ function show(h) {
   const made = h.src & 4, rows = []; if (h.high) rows.push(['Výška', h.src & 16 ? '<span class="guess">neznáme, dům je novější než měření</span>' : h.src & 8 ? '<span class="guess">neznáme, stavbu zakrývá strom nebo soused</span>' : `${String(h.high).replace('.', ',')} m, změřená laserem nebo z letadla`]); if (h.levels) rows.push(['Podlaží', h.levels]); if (h.since) rows.push(['Postaveno', h.since])
   rows.push(['Střecha', made && !h.seen ? 'vymodelovaná ručně' : h.src & 16 ? '<span class="guess">neznáme, na fotce z června 2024 ještě není</span>' : h.src & 1 ? 'změřený tvar, skutečná fotka' : 'skutečná fotka, <span class="guess">tvar odhadnutý</span>']); if (h.src & 32) rows.push(['Stěny', 'žádné, jen střecha na sloupcích']); else rows.push(['Stěny', made ? `vymodelované ručně podle fotek${h.seen ? ` z roku ${h.seen}` : ''}` : h.src & 2 ? 'skutečná barva z fotky' : '<span class="guess">barvu zatím neznáme</span>'])
   if (h.solid) rows.push(['Podloubí', 'dá se jím projít, <span class="guess">klenba odhadnutá</span>'])
-  card(h.no ? `${h.street ?? ''} ${h.no}`.trim() : 'Budova bez čísla', !h.no && (h.street || street(...h.at, 40)), rows)
+  const no = h.no && `${h.street ?? ''} ${h.no}`.trim(); if (h.name && no) rows.unshift(['Adresa', esc(no)])
+  card(h.name ?? (no || 'Budova bez čísla'), !h.no && (h.street || street(...h.at, 40)), rows)
 }
 
 // ---- looking for a street, a number, a place ----
