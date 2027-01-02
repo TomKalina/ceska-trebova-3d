@@ -59,7 +59,8 @@ if (fs.existsSync(at(TOWN))) {
     for (const [id, { house, at: place }] of FRONTS) {
       const card = houses.find((h) => h.id === id); if (!card) { fault(`house ${id} of map/fronts.json is not built`); continue } for (const j of house.join ?? []) if (houses.some((h) => h.id === j)) fault(`${j} is built beside ${id}, which it belongs to`)
       if (house.inside && !card.solid) { fault(`house ${id} has an arcade nobody can enter`); continue } const close = houses.filter((h) => !(h.src & 32) && Math.hypot(h.pts[0] - card.pts[0], h.pts[1] - card.pts[1]) < 120), blocked = (u, v) => { const [x, y] = place(u, v); return close.some((h) => (h.solid ?? [h.pts]).some((p) => inside(p, x, y) || edge(p, x, y) < 0.45)) }
-      for (const w of house.fronts) if (w.arches) {
+      // the free edge of a canopy is written as one flat arch from end to end; that is no passage of an arcade
+      for (const w of house.fronts) if (w.arches && !(w.crown != null && w.crown === (w.spring ?? house.spring))) {
         const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), T = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], on = (s, d) => [w.a[0] + T[0] * s - T[1] * d, w.a[1] + T[1] * s + T[0] * d], ends = [0, ...w.arches.flat(), L]
         for (const [l, r] of w.arches) for (let d = -0.8; d < house.thick + 0.8; d += 0.2) if (blocked(...on((l + r) / 2, d))) { fault(`house ${id}: the arch at ${w.a} + ${l} m is blocked ${d.toFixed(1)} m in`); break }
         for (let i = 0; i < ends.length; i += 2) if (ends[i + 1] - ends[i] > 0.1 && !blocked(...on((ends[i] + ends[i + 1]) / 2, house.thick / 2))) fault(`house ${id}: one walks through the pillar at ${w.a} + ${ends[i]} m`)
